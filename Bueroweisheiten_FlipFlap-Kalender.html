@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flip-Flap Weisheitskalender</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #f0ede8;
+    --white: #1a1a1a;
+    --gray: #e8e5e0;
+    --divider: #d8d4ce;
+    --ring: #888;
+    --hint: #bbb;
+    --dim: #888;
+  }
+
+  body {
+    background: #ddd9d3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'DM Sans', sans-serif;
+    padding: 2rem 1rem;
+  }
+
+  .wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.4rem;
+  }
+
+  .cal {
+    width: 740px;
+    background: var(--black);
+    border-radius: 5px 5px 3px 3px;
+    overflow: hidden;
+    box-shadow: 0 24px 72px rgba(0,0,0,0.25), 0 1px 0 #ccc;
+  }
+
+  /* RINGS */
+  .rings {
+    background: #e0ddd8;
+    border-bottom: 1px solid #ccc;
+    padding: 9px 44px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .ring {
+    width: 24px;
+    height: 15px;
+    border: 2.5px solid var(--ring);
+    border-radius: 50%;
+    background: #c8c4be;
+    position: relative;
+  }
+
+  .ring::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #b0ada8;
+  }
+
+  /* FLAPS */
+  .flaps {
+    display: flex;
+    min-height: 250px;
+    position: relative;
+  }
+
+  /* horizontal crease – removed */
+
+  .flap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 22px;
+    cursor: pointer;
+    border-right: 1px solid var(--divider);
+    position: relative;
+    transition: background 0.1s ease;
+  }
+
+  .flap:last-child { border-right: none; }
+  .flap:hover { background: #e8e4de; }
+  .flap:active { background: #ddd9d3; }
+
+  .flap-text {
+    font-family: 'Courier Prime', 'Courier New', monospace;
+    font-size: 18px;
+    font-weight: 400;
+    color: #1a1a1a;
+    text-align: center;
+    line-height: 1.4;
+    position: relative;
+    z-index: 1;
+    transition: opacity 0.1s ease, transform 0.1s ease;
+  }
+
+  .flap-text.out {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  .click-hint {
+    position: absolute;
+    bottom: 9px;
+    right: 11px;
+    font-size: 11px;
+    color: var(--hint);
+    z-index: 2;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* FOOTER */
+  .footer {
+    display: flex;
+    border-top: 1px solid var(--divider);
+  }
+
+  .footer-date {
+    padding: 14px 20px;
+    border-right: 1px solid var(--divider);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 96px;
+  }
+
+  .date-num {
+    font-family: 'Courier Prime', monospace;
+    font-size: 38px;
+    color: #1a1a1a;
+    line-height: 1;
+  }
+
+  .date-month {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-top: 4px;
+    font-weight: 300;
+  }
+
+  .footer-grid {
+    flex: 1;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+  }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px 2px;
+    width: 100%;
+  }
+
+  .cal-grid span {
+    font-size: 9px;
+    color: #bbb;
+    text-align: center;
+    line-height: 1.9;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .cal-grid span.hd {
+    color: #ccc;
+    font-size: 8px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .cal-grid span.today {
+    color: #1a1a1a;
+    background: #ddd9d3;
+    border-radius: 2px;
+  }
+
+  .footer-brand {
+    border-left: 1px solid var(--divider);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
+    min-width: 96px;
+  }
+
+  .brand-label {
+    font-size: 7.5px;
+    letter-spacing: 0.16em;
+    color: #bbb;
+    text-transform: uppercase;
+    text-align: right;
+    line-height: 2;
+    font-weight: 400;
+  }
+
+  /* SHUFFLE */
+  .shuffle {
+    background: none;
+    border: 1px solid #bbb;
+    border-radius: 3px;
+    color: #999;
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    padding: 8px 22px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .shuffle:hover { border-color: #888; color: #555; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="cal">
+    <div class="rings" id="rings"></div>
+
+    <div class="flaps">
+      <div class="flap" onclick="flip(0)">
+        <span class="flap-text" id="t0"></span>
+        <span class="click-hint">↻</span>
+      </div>
+      <div class="flap" onclick="flip(1)">
+        <span class="flap-text" id="t1"></span>
+        <span class="click-hint">↻</span>
+      </div>
+      <div class="flap" onclick="flip(2)">
+        <span class="flap-text" id="t2"></span>
+        <span class="click-hint">↻</span>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="footer-date">
+        <div class="date-num" id="dayNum"></div>
+        <div class="date-month" id="monthName"></div>
+      </div>
+      <div class="footer-grid">
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="footer-brand">
+        <div class="brand-label">Lebens­<br>weisheiten<br>GmbH</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="shuffle" onclick="shuffleAll()">↺ &nbsp;Alle neu würfeln</button>
+</div>
+
+<script>
+const S = [
+  "Mein Chef ist",
+  "Der neue Praktikant ist",
+  "Papierstaus sind",
+  "Mails in meinem Postfach sind",
+  "Die Bürogerüchteküche ist",
+  "Das Meeting von heute war",
+  "Meine Überstunden sind",
+  "Der Aufenthaltsraum ist",
+  "Die Klimaanlage ist",
+  "Unser Leitbild ist",
+  "Der Drucker ist",
+  "Mein Feedbackgespräch war",
+  "Die Kaffeemaschine ist",
+  "Homeoffice ist",
+  "Unser Teamspirit ist",
+  "Die Agenda war",
+  "Kollegiales Lob ist",
+  "Unsere Unternehmensstrategie ist",
+  "Der Flurfunk ist",
+  "Mein Jahresbonus ist",
+  "Die Präsentation war",
+  "Unser neues CRM ist",
+  "Die Work-Life-Balance ist",
+  "Das offene Büro ist",
+  "Mein Vorgesetzter ist",
+  "Die Betriebsfeier war",
+  "Vertrauensarbeitszeit ist",
+  "Das Protokoll war",
+  "Unsere Fehlerkultur ist",
+  "Der Strategieworkshop war"
+];
+
+const M = [
+  "beizeiten",
+  "in vielen Fällen",
+  "so gesehen",
+  "in vielerlei Hinsicht",
+  "einerseits",
+  "im Großen und Ganzen",
+  "rein technisch gesehen",
+  "auf den zweiten Blick",
+  "laut Selbsteinschätzung",
+  "nach reiflicher Überlegung",
+  "unter uns gesagt",
+  "im Nachhinein betrachtet",
+  "ehrlich gesagt",
+  "bei näherer Betrachtung",
+  "objektiv gesehen",
+  "bekanntermaßen",
+  "strukturell bedingt",
+  "wie immer",
+  "grundsätzlich",
+  "erfahrungsgemäß",
+  "statistisch gesehen",
+  "faktisch betrachtet",
+  "wenn man es genau nimmt",
+  "laut Organigramm",
+  "mit Verlaub",
+  "aus Perspektive aller Beteiligten",
+  "nach heutigem Stand",
+  "im Prinzip",
+  "der Vollständigkeit halber",
+  "auf Nachfrage"
+];
+
+const P = [
+  "unterrepräsentiert.",
+  "eine einzige Peinlichkeit.",
+  "nicht überlebensfähig.",
+  "völlig überbewertet.",
+  "sehr speziell.",
+  "ausbaufähig.",
+  "reine Fiktion.",
+  "das eigentliche Problem.",
+  "Teil des Problems.",
+  "nicht für alle gedacht.",
+  "optional.",
+  "eine Zumutung.",
+  "das Beste daran.",
+  "ein nettes Konzept.",
+  "dringend erklärungsbedürftig.",
+  "ohne Konsequenzen.",
+  "nicht reproduzierbar.",
+  "eine Kostenstelle.",
+  "länger als geplant.",
+  "für die Schublade.",
+  "theoretisch vorhanden.",
+  "nicht budgetiert.",
+  "eine Einbahnstraße.",
+  "eine gesunde Illusion.",
+  "angeblich freiwillig.",
+  "im Rückblick kürzer.",
+  "nicht das erste Mal.",
+  "schon mal besser gewesen.",
+  "in Arbeit.",
+  "Ansichtssache."
+];
+
+const arrs = [S, M, P];
+let cur = [-1, -1, -1];
+
+function rnd(arr, ex) {
+  let i;
+  do { i = Math.floor(Math.random() * arr.length); } while (i === ex && arr.length > 1);
+  return i;
+}
+
+function flip(part) {
+  const el = document.getElementById('t' + part);
+  el.classList.add('out');
+  setTimeout(() => {
+    cur[part] = rnd(arrs[part], cur[part]);
+    el.textContent = arrs[part][cur[part]];
+    el.classList.remove('out');
+  }, 110);
+}
+
+function shuffleAll() {
+  [0,1,2].forEach((i,d) => setTimeout(() => flip(i), d * 75));
+}
+
+// Calendar
+const now = new Date();
+const months = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+document.getElementById('dayNum').textContent = now.getDate();
+document.getElementById('monthName').textContent = months[now.getMonth()];
+const grid = document.getElementById('calGrid');
+['Mo','Di','Mi','Do','Fr','Sa','So'].forEach(d => {
+  const s = document.createElement('span');
+  s.className = 'hd'; s.textContent = d; grid.appendChild(s);
+});
+const first = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
+const offset = first === 0 ? 6 : first - 1;
+const total = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+for (let i = 0; i < offset; i++) { const s = document.createElement('span'); grid.appendChild(s); }
+for (let i = 1; i <= total; i++) {
+  const s = document.createElement('span');
+  s.textContent = i;
+  if (i === now.getDate()) s.className = 'today';
+  grid.appendChild(s);
+}
+
+// Rings
+const rb = document.getElementById('rings');
+for (let i = 0; i < 16; i++) {
+  const r = document.createElement('div'); r.className = 'ring'; rb.appendChild(r);
+}
+
+// Init
+shuffleAll();
+</script>
+</body>
+</html>
